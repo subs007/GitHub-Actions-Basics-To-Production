@@ -1,0 +1,141 @@
+continue-on-error: true
+# and you can let a step fail without failing the job by adding
+
+===========`1`=========================
+name: CI                      # the workflow's name, shown in the Actions tab
+on: [push, pull_request]      # EVENT: when the robot wakes up
+jobs:                         # JOBS: big tasks, run in parallel by default
+  test:
+    runs-on: ubuntu-latest    # RUNNER: the fresh machine that does the work
+    steps:                    # STEPS: run in order, top to bottom
+      - uses: actions/checkout@v4      # ACTION: a reusable ready-made step
+      - run: npm install               # RUN: a plain shell command
+      - run: npm test
+
+######################
+
+steps:
+  - uses: actions/checkout@v4          # step 1
+  - run: echo "Catalog checks passed"  # step 2
+
+  =================
+
+  - name: Say hello        # dash: new step starts
+    run: echo "hello"      # no dash: same step
+
+    ============
+
+ #  actions run
+
+ permissions:
+  contents: "read"
+
+ ===========2========================label============
+build:
+  runs-on:          # a list of labels, and the runner must have ALL of them
+    - "self-hosted" # a machine you or your company set up, not GitHub's cloud
+    - "linux"       # running Linux
+    - "catalog-210" # a custom tag someone gave that specific machine
+
+How matching works: think of the labels as filters. GitHub looks for an online runner that has every label on the list: self-hosted AND linux AND catalog-210. If even one is missing, that machine isn't picked.
+
+The usual problem with this: if no runner has the catalog-210 label, or that machine is offline, the job doesn't fail. It waits forever with:
+
+Waiting for a runner to pick up this job...
+
+===========
+Don't need your own machine? Switch back to GitHub's: runs-on: "ubuntu-latest".
+=================
+
+===========================3====================================
+
+Check out the repository, install locked dependencies, then test. Preserve that order and run build.
+
+• Each run: step is a brand-new shell, so variables are forgotten. Files stay, but shell variables don't. Each cook has their own memory.
+
+To pass a value to the next steps, write it to the special file $GITHUB_ENV:
+
+- run: echo "NAME=subs" >> $GITHUB_ENV
+- run: echo $NAME          # prints "subs" ✅
+
+=================
+----- 3 (continued): checkout -> npm ci -> test -> build -----
+
+steps:
+  - uses: "actions/checkout@v4"   # 1. runner starts EMPTY -> copy the repo in first
+  - run: "npm ci"                 # 2. install EXACT versions from package-lock.json
+  - run: "npm test"               # 3. needs node_modules from step 2
+  - run: "npm run build"          # 4. only runs if tests passed
+
+Why the order matters: every step depends on the one before it.
+No checkout -> no package.json -> npm ci fails.
+No npm ci  -> no node_modules  -> npm test fails.
+
+If any step exits non-zero, later steps are SKIPPED and the job is red.
+(Override per step with: if: always()  /  if: failure()  /  continue-on-error: true)
+
+npm ci vs npm install:
+  npm ci      -> uses package-lock.json exactly, deletes node_modules first,
+                 FAILS if package.json and lock file disagree. Reproducible. Use in CI.
+  npm install -> may update the lock file. Use on your laptop.
+
+Production version (pin Node + cache downloads):
+  - uses: "actions/checkout@v4"
+  - uses: "actions/setup-node@v4"
+    with:
+      node-version: "20"
+      cache: "npm"               # reuses ~/.npm between runs -> faster
+  - run: "npm ci"
+  - run: "npm test"
+  - run: "npm run build"
+
+Passing values between steps:
+  $GITHUB_ENV    -> env var for all LATER steps in the same job
+  $GITHUB_OUTPUT -> named output: echo "ver=1.2" >> $GITHUB_OUTPUT, read as steps.<id>.outputs.ver
+  Between JOBS   -> job outputs (needs.<job>.outputs.x) or artifacts (files)
+
+===========
+I'd use Dependabot, which is built into GitHub, and update by hand only for a one-off fix.
+
+1. Automatically with Dependabot (the main answer)
+Create .github/dependabot.yml:
+
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"                 # scans .github/workflows/
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]            # one pull request for all action updates, no
+
+===============================================================
+npm ci installs exactly what the lock file says, so builds are repeatable. npm test runs the test script, and if any test fails it exits with a non-zero code, which fails the job and blocks bad code."
+
+================4============
+
+Prepare repository files and Node 22 before npm ci. Run build.
+
+name: "Catalog checks 31"
+on: "push"
+permissions:
+  contents: "read"
+jobs:
+  build:
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v4"
+      - uses: "actions/setup-node@v4"
+        with:
+          node-version: "22"
+      - run: "npm ci"
+
+
+=================
+
+===============5===================
+
+Repair the failing first workflow so build prints edition-3000 and succeeds. Run it for the supplied push.
+

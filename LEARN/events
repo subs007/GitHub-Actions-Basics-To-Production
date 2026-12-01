@@ -1,0 +1,59 @@
+======================1=====================
+
+Allow the supplied push to main. Limit pushes to main. Run the workflow.
+
+A push branch filter matches branch names without refs/heads/. A nonmatching filter skips the workflow rather than failing a job.
+
+on:
+  push:
+    branches:
+      - "main"
+
+=======================
+
+on:
+  push:
+    branches:
+      - "release/**"
+
+=========================
+
+======================2===================path filters=====
+
+on:
+  push:
+    branches:
+      - "main"          # which branch was pushed to
+    paths:
+      - "catalog/**"    # which files changed
+
+=========
+
+==============3 pull request ====================
+
+Check the supplied opened pull request targeting main. Accept opened, synchronize and reopened events.
+
+name: "Catalog checks 31"
+on:
+  pull_request:
+    branches:
+      - "main"
+    types:
+      - "opened"
+      - "synchronize"
+      - "reopened"
+
+============================
+
+==============4 manual event =======================
+
+Accept a required string dispatch input named edition. Run the supplied manual event carrying edition-330.
+
+name: "Catalog checks 31"
+on:
+  workflow_dispatch:
+    inputs:
+      edition:  # ← <input_id>, any name you choose
+        type: "string" # ← GitHub keyword (in the docs)
+        required: true
+

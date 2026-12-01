@@ -1,0 +1,12 @@
+name: "Catalog checks 210"
+on: "push"
+permissions:
+  contents: "read"
+jobs:
+  build:
+    runs-on:
+      - "self-hosted"
+      - "linux"
+      - "catalog-210"
+    steps:
+      - run: "echo catalog-210"

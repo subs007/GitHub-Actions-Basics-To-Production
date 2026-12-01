@@ -1,0 +1,39 @@
+What's the difference between a job and a step?" 
+
+Answer: jobs run on separate machines and in parallel by default, while steps run in order on the same machine and share its files.
+=============
+"Can a single step use both uses and run?" 
+
+No. Each step either runs a shell command or calls an action, not both.
+
+============
+
+=============
+"Why must actions/checkout come first?"
+
+The runner is a fresh, empty machine. Without checkout your code isn't there, so npm ci / npm test have nothing to work on.
+
+=============
+"npm ci vs npm install in CI?"
+
+npm ci installs exactly what package-lock.json says, wipes node_modules first, and fails if package.json and the lock file disagree. It's reproducible and faster, so it's the CI choice.
+
+=============
+"A step fails. What happens to the rest?"
+
+Later steps are skipped and the job fails. Use if: always() (e.g. upload test reports) or if: failure() (e.g. notify) to run steps anyway; continue-on-error: true lets a step fail without failing the job.
+
+=============
+"How do you pass data between steps? Between jobs?"
+
+Steps: write to $GITHUB_ENV (env var) or $GITHUB_OUTPUT (step output, read via steps.<id>.outputs.<name>). Jobs: job outputs + needs.<job>.outputs.<name>, or upload/download artifacts for files.
+
+=============
+"Why pin actions to @v4 or a commit SHA?"
+
+@v4 is a movable tag; a full commit SHA is immutable and protects against a compromised/retagged action (supply-chain safety). Many teams pin third-party actions to SHAs.
+
+=============
+"How do you speed up npm installs in CI?"
+
+actions/setup-node with cache: "npm" (or actions/cache) keyed on package-lock.json, so downloads are reused between runs.
